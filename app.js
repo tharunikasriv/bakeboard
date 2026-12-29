@@ -1,0 +1,271 @@
+const API_BASE = "http://127.0.0.1:8000";
+let orders = [];
+
+// 1. FETCH ORDERS FROM PYTHON + SQLITE
+async function loadOrders() {
+  try {
+    const response = await fetch(`${API_BASE}/api/orders`);
+    orders = await response.json();
+    renderBoard();
+  } catch (err) {
+    console.error("Backend connection failed:", err);
+    document.getElementById("needs-action-list").innerHTML =
+      `<p class="empty-state">⚠️ Cannot reach Python server. Run: uvicorn main:app --reload</p>`;
+  }
+}
+
+// 2. BUILD STUDIO CARD HTML
+function createOrderCard(order, index) {
+  const isPaid = order.status === "CONFIRMED";
+  const isPastCutoff = order.status === "PAST_CUTOFF";
+
+  let statusClass = "";
+  if (order.status === "AWAITING_PAYMENT") statusClass = "unpaid";
+  if (isPastCutoff) statusClass = "past-cutoff";
+
+  // event.stopPropagation() stops button clicks from also opening the receipt modal
+  const footerAction = isPaid
+    ? `<span class="status-pill">PAID ✓</span>`
+    : `
+      <div class="btn-group" onclick="event.stopPropagation()">
+        <button onclick="copyReminder('${order.id}')">COPY NUDGE</button>
+        <button class="btn-confirm" onclick="markPaid('${order.id}')">MARK PAID ✓</button>
+      </div>
+    `;
+
+  return `
+    <div class="order-card ${statusClass}" onclick="openTicket('${order.id}')">
+      <div class="card-meta-top">
+        <span>NO. 0${index + 1}</span>
+        <span>${order.customerHandle}</span>
+      </div>
+
+      <div class="card-visual">
+        <img class="cake-thumb" src="${order.imageUrl}" alt="Cake reference" />
+        <div>
+          <div class="cake-title">${order.cakeSpecs}</div>
+          <div class="cake-inscription">"${order.cakeText}"</div>
+        </div>
+      </div>
+
+      <div class="spec-strip">
+        <span>${order.deliveryLocation.toUpperCase()}</span>
+        <span>${order.deliveryTime}</span>
+      </div>
+
+      <div class="card-bottom">
+        <span class="price-mono">₹${order.price}</span>
+        ${footerAction}
+      </div>
+    </div>
+  `;
+}
+
+// 3. RENDER ALL ORDERS INTO COLUMNS
+function renderBoard() {
+  const containers = {
+    needsAction: document.getElementById("needs-action-list"),
+    today: document.getElementById("queue-today"),
+    tomorrow: document.getElementById("queue-tomorrow"),
+    day2: document.getElementById("queue-day2"),
+    day3: document.getElementById("queue-day3"),
+    pastCutoff: document.getElementById("past-cutoff-list")
+  };
+
+  Object.values(containers).forEach(el => (el.innerHTML = ""));
+  let cutoffCount = 0;
+  let pastCount = 0;
+
+  orders.forEach((order, idx) => {
+    const cardHtml = createOrderCard(order, idx);
+
+    if (order.status === "AWAITING_PAYMENT") {
+      containers.needsAction.innerHTML += cardHtml;
+      cutoffCount++;
+    } else if (order.status === "PAST_CUTOFF") {
+      containers.pastCutoff.innerHTML += cardHtml;
+      pastCount++;
+    } else if (order.status === "CONFIRMED") {
+      if (order.dayOffset === 0) containers.today.innerHTML += cardHtml;
+      if (order.dayOffset === 1) containers.tomorrow.innerHTML += cardHtml;
+      if (order.dayOffset === 2) containers.day2.innerHTML += cardHtml;
+      if (order.dayOffset === 3) containers.day3.innerHTML += cardHtml;
+    }
+  });
+
+  document.getElementById("cutoff-count").textContent = cutoffCount;
+  document.getElementById("past-count").textContent = pastCount;
+
+  if (!containers.needsAction.innerHTML) {
+    containers.needsAction.innerHTML = `<p class="empty-state">NO UNPAID CUTOFF ORDERS TODAY.</p>`;
+  }
+  ["today", "tomorrow", "day2", "day3"].forEach(key => {
+    if (!containers[key].innerHTML) {
+      containers[key].innerHTML = `<p class="empty-state">NO CONFIRMED CAKES.</p>`;
+    }
+  });
+}
+
+// 4. BACKEND ACTIONS
+async function markPaid(orderId) {
+  await fetch(`${API_BASE}/api/orders/${orderId}/confirm`, {
+    method: "PATCH"
+  });
+  await loadOrders();
+}
+
+function copyReminder(orderId) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  const message = `Hi! Just a quick reminder to complete your GPay of ₹${order.price} today so I can confirm your ${order.cakeSpecs} order for ${order.deliveryTime} (${order.deliveryLocation}).`;
+
+  navigator.clipboard.writeText(message).then(() => {
+    alert(`Copied reminder for ${order.customerHandle}:\n\n"${message}"`);
+  });
+}
+
+// 5. OPEN / CLOSE THERMAL RECEIPT SLIP
+function openTicket(orderId) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  document.getElementById("ticket-id").textContent = `ORDER ID • ${order.id.toUpperCase()}`;
+  document.getElementById("ticket-img").src = order.imageUrl;
+  document.getElementById("ticket-title").textContent = order.cakeSpecs;
+  document.getElementById("ticket-price").textContent = `₹${order.price}`;
+  document.getElementById("ticket-status-stamp").textContent =
+    order.status === "CONFIRMED" ? "CONFIRMED • PAID" : "AWAITING GPAY";
+
+  document.getElementById("ticket-details").innerHTML = `
+    <div class="receipt-row"><span>CLIENT</span><span>${order.customerHandle}</span></div>
+    <div class="receipt-row"><span>INSCRIPTION</span><span>"${order.cakeText}"</span></div>
+    <div class="receipt-row"><span>LOCATION</span><span>${order.deliveryLocation}</span></div>
+    <div class="receipt-row"><span>DELIVERY TIME</span><span>${order.deliveryTime}</span></div>
+  `;
+
+  document.getElementById("ticket-modal").classList.remove("hidden");
+}
+
+function closeTicket() {
+  document.getElementById("ticket-modal").classList.add("hidden");
+}
+
+loadOrders();
+// 6. LOAD ACTIVE INSTAGRAM INQUIRIES & INVOICE PREVIEW
+let activeDraftInvoice = null;
+
+async function loadThreads() {
+  try {
+    const res = await fetch(`${API_BASE}/api/threads`);
+    const threads = await res.json();
+    const container = document.getElementById("dm-threads-list");
+    document.getElementById("inbox-count").textContent = threads.length;
+
+    if (!threads.length) {
+      container.innerHTML = `<p class="empty-state">NO ACTIVE CLIENT INQUIRIES YET.</p>`;
+      return;
+    }
+
+    container.innerHTML = threads.map(t => {
+      const recent = t.messages.slice(-3).map(m =>
+        `<div style="font-size:12px; margin-bottom:4px;"><strong>${m.sender}:</strong> ${m.text || "[Image attached]"}</div>`
+      ).join("");
+
+      return `
+        <div class="order-card">
+          <div class="card-meta-top">
+            <span>CLIENT INQUIRY</span>
+            <span>${t.handle}</span>
+          </div>
+          <div style="margin: 10px 0;">${recent}</div>
+          <div class="card-bottom">
+            <span class="mono" style="font-size:11px; color:#666;">${t.messages.length} MSGS</span>
+            <button class="btn-confirm" id="inv-btn-${t.customerId}" onclick="openInvoicePreview('${t.customerId}')">
+              GENERATE INVOICE
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    console.error("Failed to load inquiries:", err);
+  }
+}
+
+async function openInvoicePreview(customerId) {
+  const btn = document.getElementById(`inv-btn-${customerId}`);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "EXTRACTING...";
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/threads/${customerId}/preview-invoice`, {
+      method: "POST"
+    });
+    const draft = await res.json();
+    if (draft.error) {
+      alert(draft.error);
+      return;
+    }
+
+    activeDraftInvoice = draft;
+    document.getElementById("inv-handle").textContent = `CLIENT • ${draft.handle.toUpperCase()}`;
+    document.getElementById("inv-img").src = draft.imageUrl;
+    document.getElementById("inv-specs").value = draft.cakeSpecs || "";
+    document.getElementById("inv-text").value = draft.cakeText || "";
+    document.getElementById("inv-location").value = draft.deliveryLocation || "";
+    document.getElementById("inv-time").value = draft.deliveryTime || "";
+    document.getElementById("inv-price").value = draft.price || 0;
+
+    document.getElementById("invoice-modal").classList.remove("hidden");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "GENERATE INVOICE";
+    }
+  }
+}
+
+function closeInvoiceModal() {
+  document.getElementById("invoice-modal").classList.add("hidden");
+  activeDraftInvoice = null;
+}
+
+async function confirmAndSendInvoice() {
+  if (!activeDraftInvoice) return;
+  const sendBtn = document.getElementById("confirm-send-btn");
+  sendBtn.disabled = true;
+  sendBtn.textContent = "SENDING TO INSTAGRAM...";
+
+  const payload = {
+    ...activeDraftInvoice,
+    cakeSpecs: document.getElementById("inv-specs").value,
+    cakeText: document.getElementById("inv-text").value,
+    deliveryLocation: document.getElementById("inv-location").value,
+    deliveryTime: document.getElementById("inv-time").value,
+    price: Number(document.getElementById("inv-price").value) || 0
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/api/threads/${payload.customerId}/send-invoice`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.status === "sent") {
+      closeInvoiceModal();
+      await loadThreads();
+      await loadOrders();
+    } else {
+      alert("Failed to send invoice: " + JSON.stringify(data));
+    }
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = "CONFIRM & SEND TO DM ↗";
+  }
+}
+
+loadThreads();
+loadOrders();

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitchen Studio — Order & Prep Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- TOP STUDIO BAR -->
+  <header class="studio-header">
+    <div class="brand-lockup">
+      <span class="studio-tag">ATELIER LEDGER</span>
+      <h1>Kitchen Prep & Orders</h1>
+    </div>
+    <div class="header-meta">
+      <span id="today-label" class="mono-pill">THU • DEC 24</span>
+    </div>
+  </header>
+
+  <main class="studio-container">
+    <!-- 0. LIVE INSTAGRAM DM THREADS -->
+    <section class="ledger-section">
+      <div class="section-head">
+        <span class="section-index">00</span>
+        <h2>Active Instagram Inquiries</h2>
+        <span id="inbox-count" class="count-badge">0</span>
+      </div>
+      <div id="dm-threads-list" class="cards-row"></div>
+    </section>
+    <!-- 1. CUTOFF ALERTS (Awaiting Payment Today) -->
+    <section class="ledger-section cutoff-zone">
+      <div class="section-head">
+        <span class="section-index">01</span>
+        <h2>Cutoff Today — Awaiting Payment</h2>
+        <span id="cutoff-count" class="count-badge">0</span>
+      </div>
+      <div id="needs-action-list" class="cards-row"></div>
+    </section>
+
+    <!-- 2. CONFIRMED BAKE SCHEDULE (4-Day Studio Columns) -->
+    <section class="ledger-section">
+      <div class="section-head">
+        <span class="section-index">02</span>
+        <h2>Confirmed Bake Schedule</h2>
+      </div>
+
+      <div class="schedule-grid">
+        <div class="day-lane">
+          <div class="lane-header">
+            <span class="lane-day">TODAY</span>
+            <span class="lane-date mono">DEC 24</span>
+          </div>
+          <div id="queue-today" class="lane-cards"></div>
+        </div>
+
+        <div class="day-lane">
+          <div class="lane-header">
+            <span class="lane-day">TOMORROW</span>
+            <span class="lane-date mono">DEC 25</span>
+          </div>
+          <div id="queue-tomorrow" class="lane-cards"></div>
+        </div>
+
+        <div class="day-lane">
+          <div class="lane-header">
+            <span class="lane-day">DAY +2</span>
+            <span class="lane-date mono">DEC 26</span>
+          </div>
+          <div id="queue-day2" class="lane-cards"></div>
+        </div>
+
+        <div class="day-lane">
+          <div class="lane-header">
+            <span class="lane-day">DAY +3</span>
+            <span class="lane-date mono">DEC 27</span>
+          </div>
+          <div id="queue-day3" class="lane-cards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. GRACE-PERIOD ARCHIVE (Past Cutoff, Not Deleted) -->
+    <details class="archive-drawer">
+      <summary>
+        <span>03 / PAST CUTOFF ARCHIVE (UNCONFIRMED)</span>
+        <span class="mono">[<span id="past-count">0</span>]</span>
+      </summary>
+      <div id="past-cutoff-list" class="cards-row archive-grid"></div>
+    </details>
+
+  </main>
+
+  <!-- RECEIPT TICKET MODAL (Inspired by 0:56 of the reel) -->
+  <div id="ticket-modal" class="modal-backdrop hidden" onclick="closeTicket(event)">
+    <div class="receipt-slip" onclick="event.stopPropagation()">
+      <div class="receipt-brand">KITCHEN STUDIO</div>
+      <div id="ticket-id" class="receipt-sub mono">ORDER NO. #001</div>
+      <img id="ticket-img" class="receipt-photo" src="" alt="Cake design" />
+      <h3 id="ticket-title" class="receipt-cake-name">1kg Dutch Truffle</h3>
+
+      <div class="receipt-divider"></div>
+      <div class="receipt-rows" id="ticket-details"></div>
+      <div class="receipt-divider"></div>
+
+      <div class="receipt-total">
+        <span>TOTAL</span>
+        <span id="ticket-price" class="mono">₹1,450</span>
+      </div>
+      <div id="ticket-status-stamp" class="receipt-stamp mono">CONFIRMED • PAID</div>
+      <button class="btn-close-ticket mono" onclick="closeTicket()">CLOSE SLIP</button>
+    </div>
+  </div>
+  <!-- INVOICE PREVIEW & EDIT MODAL -->
+  <div id="invoice-modal" class="modal-backdrop hidden" onclick="closeInvoiceModal()">
+    <div class="receipt-slip" onclick="event.stopPropagation()">
+      <div class="receipt-brand">DRAFT INVOICE</div>
+      <div id="inv-handle" class="receipt-sub mono">CLIENT • @IG_0000</div>
+      <img id="inv-img" class="receipt-photo" src="" alt="Cake reference" />
+
+      <div class="receipt-divider"></div>
+      <div class="receipt-rows" style="text-align: left; gap: 8px; display: flex; flex-direction: column;">
+        <label class="mono" style="font-size: 11px;">CAKE SPECS
+          <input id="inv-specs" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+        </label>
+        <label class="mono" style="font-size: 11px;">INSCRIPTION
+          <input id="inv-text" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+        </label>
+        <label class="mono" style="font-size: 11px;">DELIVERY LOCATION
+          <input id="inv-location" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+        </label>
+        <label class="mono" style="font-size: 11px;">DELIVERY TIME
+          <input id="inv-time" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+        </label>
+      </div>
+      <div class="receipt-divider"></div>
+
+      <div class="receipt-total" style="align-items: center;">
+        <span>TOTAL (₹)</span>
+        <input id="inv-price" type="number" class="mono" style="width: 110px; padding: 6px; font-size: 16px; font-weight: 600; text-align: right;" />
+      </div>
+
+      <button id="confirm-send-btn" class="btn-confirm" style="width: 100%; padding: 12px; margin-top: 12px;" onclick="confirmAndSendInvoice()">
+        CONFIRM & SEND TO DM ↗
+      </button>
+      <button class="btn-close-ticket mono" style="margin-top: 8px;" onclick="closeInvoiceModal()">CANCEL</button>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

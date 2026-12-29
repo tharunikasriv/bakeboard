@@ -1,0 +1,428 @@
+:root {
+  --bg-canvas: #f5f3ee;
+  --bg-surface: #fbfaf7;
+  --bg-card: #ffffff;
+  --ink-primary: #181816;
+  --ink-muted: #6e6b63;
+  --border-hairline: #dedad0;
+  --accent-amber: #b45309;
+  --accent-amber-bg: #fef7ec;
+  --accent-green: #166534;
+  --accent-green-bg: #eef7f1;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Inter", -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  line-height: 1.45;
+  padding-bottom: 4rem;
+}
+
+.mono {
+  font-family: "IBM Plex Mono", monospace;
+}
+
+/* HEADER */
+.studio-header {
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 1.1rem 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.studio-tag {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.studio-header h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.mono-pill {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.75rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+  border-radius: 999px;
+}
+
+/* CONTAINER & SECTIONS */
+.studio-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.section-index {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.section-head h2 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.count-badge {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber);
+  border: 1px solid #f3d5a5;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+}
+
+/* SCHEDULE GRID */
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+@media (max-width: 960px) {
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.day-lane {
+  padding: 1rem;
+  border-right: 1px solid var(--border-hairline);
+  min-height: 240px;
+}
+
+.day-lane:last-child {
+  border-right: none;
+}
+
+@media (max-width: 960px) {
+  .day-lane {
+    border-right: none;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+}
+
+.lane-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--border-hairline);
+}
+
+.lane-day {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.lane-date {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.lane-cards, .cards-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cutoff-zone .cards-row, .archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0.9rem;
+}
+
+/* STUDIO SPEC CARD (Inspired by Ando Catalog Cards) */
+.order-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.order-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(24, 24, 22, 0.06);
+}
+
+.order-card.unpaid {
+  background: var(--accent-amber-bg);
+  border-color: #ebd0a3;
+}
+
+.order-card.past-cutoff {
+  opacity: 0.75;
+}
+
+.card-meta-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}
+
+.card-visual {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.cake-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+}
+
+.cake-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink-primary);
+}
+
+.customer-handle {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.cake-inscription {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-style: italic;
+  margin-top: 0.15rem;
+}
+
+.spec-strip {
+  display: flex;
+  justify-content: space-between;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  padding: 0.4rem 0.55rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+}
+
+.card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.25rem;
+}
+
+.price-mono {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.status-pill {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.68rem;
+  padding: 0.2rem 0.5rem;
+  background: var(--accent-green-bg);
+  color: var(--accent-green);
+  border: 1px solid #b9dec5;
+}
+
+.btn-group {
+  display: flex;
+  gap: 0.4rem;
+}
+
+button {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  padding: 0.38rem 0.6rem;
+  border: 1px solid var(--ink-primary);
+  background: transparent;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+button:hover {
+  background: var(--ink-primary);
+  color: #ffffff;
+}
+
+.btn-confirm {
+  background: var(--ink-primary);
+  color: #ffffff;
+}
+
+.btn-confirm:hover {
+  opacity: 0.85;
+}
+
+/* ARCHIVE DRAWER */
+.archive-drawer {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  padding: 0.9rem 1.1rem;
+}
+
+.archive-drawer summary {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-muted);
+}
+
+.archive-drawer[open] summary {
+  margin-bottom: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.empty-state {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  padding: 0.5rem 0;
+}
+
+/* THERMAL RECEIPT MODAL (Frame 0:56) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 24, 22, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.receipt-slip {
+  background: #fdfcf9;
+  width: 100%;
+  max-width: 340px;
+  padding: 1.6rem 1.4rem;
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+  text-align: center;
+}
+
+.receipt-brand {
+  font-family: "Instrument Serif", serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+}
+
+.receipt-sub {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  margin-bottom: 1rem;
+}
+
+.receipt-photo {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  margin: 0 auto 0.85rem;
+  border: 1px solid var(--border-hairline);
+}
+
+.receipt-cake-name {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.receipt-divider {
+  border-top: 1px dashed #bdb8ad;
+  margin: 0.85rem 0;
+}
+
+.receipt-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74rem;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.receipt-row span:first-child {
+  color: var(--ink-muted);
+}
+
+.receipt-total {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.receipt-stamp {
+  margin-top: 0.9rem;
+  padding: 0.35rem;
+  border: 1px solid var(--ink-primary);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.btn-close-ticket {
+  margin-top: 1rem;
+  width: 100%;
+  padding: 0.55rem;
+}
