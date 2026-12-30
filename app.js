@@ -324,7 +324,53 @@ function startAutoRefresh() {
     }
   });
 }
+// 8. EDITABLE PAYMENT LINK SETTINGS
+async function openPaymentSettings() {
+  const modal = document.getElementById("payment-modal");
+  const input = document.getElementById("payment-link-input");
+  input.value = "Loading...";
+  modal.classList.remove("hidden");
 
+  try {
+    const res = await fetch(`${API_BASE}/api/settings/payment-link`);
+    const data = await res.json();
+    input.value = data.paymentLink || "";
+  } catch (err) {
+    input.value = "";
+    alert("Could not load payment link.");
+  }
+}
+
+function closePaymentSettings() {
+  document.getElementById("payment-modal").classList.add("hidden");
+}
+
+async function savePaymentSettings() {
+  const btn = document.getElementById("save-payment-btn");
+  const paymentLink = document.getElementById("payment-link-input").value.trim();
+  if (!paymentLink) {
+    alert("Please enter a valid UPI link or Razorpay URL.");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "SAVING...";
+  try {
+    const res = await fetch(`${API_BASE}/api/settings/payment-link`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paymentLink })
+    });
+    if (res.ok) {
+      closePaymentSettings();
+    } else {
+      alert("Failed to save payment link.");
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "SAVE PAYMENT LINK ✓";
+  }
+}
 renderLiveDates();
 loadThreads();
 loadOrders();

@@ -29,6 +29,7 @@ app.add_middleware(
 )
 
 DB_PATH = "orders.db"
+DEFAULT_PAYMENT_LINK = "upi://pay?pa=baker@okicici&pn=KitchenStudio"
 
 
 class LibsqlRow(dict):
@@ -135,6 +136,17 @@ def init_db():
             createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    """)
+    conn.execute(
+        "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
+        ("payment_link", DEFAULT_PAYMENT_LINK),
+    )
+
     count = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
     if count == 0:
         sample_orders = [
@@ -355,8 +367,30 @@ def preview_invoice(customer_id: str):
     }
 
 
-# Put the baker's UPI ID or Razorpay Payment Link here (later we'll make this a setting on the website!)
-BAKER_PAYMENT_LINK = "upi://pay?pa=baker@okicici&pn=KitchenStudio"  # or your Razorpay link e.g. "https://rzp.io/l/kitchenstudio"
+@app.get("/api/settings/payment-link")
+def get_payment_link():
+    conn = get_db()
+    row = conn.execute("SELECT value FROM settings WHERE key = 'payment_link'").fetchone()
+    conn.close()
+    return {"paymentLink": row["value"] if row else DEFAULT_PAYMENT_LINK}
+
+
+@app.put("/api/settings/payment-link")
+async def update_payment_link(request: Request):
+    data = await request.json()
+    new_link = (data.get("paymentLink") or "").strip()
+    if not new_link:
+        raise HTTPException(status_code=400, detail="Payment link cannot be empty")
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('payment_link', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (new_link,),
+    )
+    conn.commit()
+    if hasattr(conn, "sync"):
+        conn.sync()
+    conn.close()
+    return {"ok": True, "paymentLink": new_link}
 
 
 @app.get("/api/threads")
@@ -398,6 +432,9 @@ async def send_confirmed_invoice(customer_id: str, request: Request):
     final_price = int(data.get("price") or 0)
 
     conn = get_db()
+    setting_row = conn.execute("SELECT value FROM settings WHERE key = 'payment_link'").fetchone()
+    saved_link = setting_row["value"] if setting_row else DEFAULT_PAYMENT_LINK
+
     conn.execute(
         """UPDATE orders
            SET cakeSpecs = ?, cakeText = ?, deliveryLocation = ?, deliveryTime = ?, price = ?, status = 'AWAITING_PAYMENT'
@@ -427,7 +464,7 @@ async def send_confirmed_invoice(customer_id: str, request: Request):
         f"• Cake: {data['cakeSpecs']} ({inscription_line})\n"
         f"• Delivery: {data['deliveryTime']} — {data['deliveryLocation']}\n"
         f"• Total: ₹{final_price}\n\n"
-        f"Pay here to confirm your slot:\n{BAKER_PAYMENT_LINK}"
+        f"Pay here to confirm your slot:\n{saved_link}"
     )
     if data.get("igAccountId"):
         send_instagram_reply(data["igAccountId"], customer_id, reply_msg)

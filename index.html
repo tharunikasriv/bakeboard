@@ -20,6 +20,10 @@
     <div class="header-meta">
       <span id="today-label" class="mono-pill">THU • DEC 24</span>
     </div>
+    <div class="header-meta" style="display: flex; gap: 8px; align-items: center;">
+      <button class="mono-pill" style="cursor: pointer;" onclick="openPaymentSettings()">PAYMENT LINK ✎</button>
+      <span id="today-label" class="mono-pill">THU • DEC 24</span>
+    </div>
   </header>
 
   <main class="studio-container">
@@ -148,6 +152,23 @@
         CONFIRM & SEND TO DM ↗
       </button>
       <button class="btn-close-ticket mono" style="margin-top: 8px;" onclick="closeInvoiceModal()">CANCEL</button>
+    </div>
+  </div>
+  <!-- PAYMENT LINK SETTINGS MODAL -->
+  <div id="payment-modal" class="modal-backdrop hidden" onclick="closePaymentSettings()">
+    <div class="receipt-slip" onclick="event.stopPropagation()">
+      <div class="receipt-brand">PAYMENT SETTINGS</div>
+      <div class="receipt-sub mono">SENT AUTOMATICALLY IN INVOICE DMs</div>
+      <div class="receipt-divider"></div>
+      <div style="text-align: left;">
+        <label class="mono" style="font-size: 11px;">UPI LINK OR RAZORPAY URL
+          <input id="payment-link-input" type="text" placeholder="https://rzp.io/l/yourlink or upi://pay?..." style="width: 100%; padding: 8px; margin-top: 4px; font-family: inherit;" />
+        </label>
+      </div>
+      <button id="save-payment-btn" class="btn-confirm" style="width: 100%; padding: 12px; margin-top: 14px;" onclick="savePaymentSettings()">
+        SAVE PAYMENT LINK ✓
+      </button>
+      <button class="btn-close-ticket mono" style="margin-top: 8px;" onclick="closePaymentSettings()">CANCEL</button>
     </div>
   </div>
   <script src="app.js"></script>
