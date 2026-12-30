@@ -93,16 +93,23 @@ class LibsqlConnWrapper:
             self._conn.sync()
 
     def close(self):
-        self._conn.close()
+        # Keep the shared Turso replica open across requests for fast local reads
+        pass
+
+
+_shared_turso_conn = None
 
 
 def get_db():
+    global _shared_turso_conn
     turso_url = os.getenv("TURSO_DATABASE_URL")
     turso_token = os.getenv("TURSO_AUTH_TOKEN")
     if turso_url and turso_token:
-        raw_conn = libsql.connect("bakeboard.db", sync_url=turso_url, auth_token=turso_token)
-        raw_conn.sync()
-        return LibsqlConnWrapper(raw_conn)
+        if _shared_turso_conn is None:
+            raw_conn = libsql.connect("bakeboard.db", sync_url=turso_url, auth_token=turso_token)
+            raw_conn.sync()
+            _shared_turso_conn = LibsqlConnWrapper(raw_conn)
+        return _shared_turso_conn
     conn = sqlite3.connect("orders.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
