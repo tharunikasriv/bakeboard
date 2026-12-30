@@ -146,17 +146,29 @@ function renderBoard() {
 
 // 4. BACKEND ACTIONS
 async function markPaid(orderId) {
+  const target = orders.find(o => o.id === orderId);
+  if (!target) return;
+
+  // Move card on screen immediately so there is zero perceived lag
+  const previousStatus = target.status;
+  target.status = "CONFIRMED";
+  renderBoard();
+
   try {
     const res = await fetch(`${API_BASE}/api/orders/${orderId}/confirm`, {
       method: "PATCH"
     });
     if (!res.ok) {
+      target.status = previousStatus;
+      renderBoard();
       const errText = await res.text();
       alert(`Mark Paid failed (${res.status}): ${errText}`);
       return;
     }
     await loadOrders();
   } catch (err) {
+    target.status = previousStatus;
+    renderBoard();
     alert(`Network error while marking paid: ${err.message}`);
   }
 }
