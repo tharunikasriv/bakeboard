@@ -29,6 +29,18 @@ app.add_middleware(
 
 DB_PATH = "orders.db"
 
+
+class LibsqlRow(dict):
+    def __init__(self, cols, values):
+        super().__init__(zip(cols, values))
+        self._values = tuple(values)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(key)
+
+
 class LibsqlDictCursor:
     def __init__(self, cursor):
         self._cursor = cursor
@@ -37,19 +49,24 @@ class LibsqlDictCursor:
         self._cursor.execute(sql, params)
         return self
 
+    def executemany(self, sql, seq_of_params):
+        self._cursor.executemany(sql, seq_of_params)
+        return self
+
     def fetchall(self):
         rows = self._cursor.fetchall()
         if not rows or not self._cursor.description:
             return []
         cols = [d[0] for d in self._cursor.description]
-        return [dict(zip(cols, r)) for r in rows]
+        return [LibsqlRow(cols, r) for r in rows]
 
     def fetchone(self):
         row = self._cursor.fetchone()
         if row is None or not self._cursor.description:
             return None
         cols = [d[0] for d in self._cursor.description]
-        return dict(zip(cols, row))
+        return LibsqlRow(cols, row)
+
 
 class LibsqlConnWrapper:
     def __init__(self, conn):
@@ -60,6 +77,9 @@ class LibsqlConnWrapper:
 
     def execute(self, sql, params=()):
         return self.cursor().execute(sql, params)
+
+    def executemany(self, sql, seq_of_params):
+        return self.cursor().executemany(sql, seq_of_params)
 
     def commit(self):
         self._conn.commit()
@@ -73,6 +93,7 @@ class LibsqlConnWrapper:
     def close(self):
         self._conn.close()
 
+
 def get_db():
     turso_url = os.getenv("TURSO_DATABASE_URL")
     turso_token = os.getenv("TURSO_AUTH_TOKEN")
@@ -83,6 +104,8 @@ def get_db():
     conn = sqlite3.connect("orders.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
+
+
 def init_db():
     conn = get_db()
     conn.execute("""
@@ -126,7 +149,9 @@ def init_db():
         conn.sync()
     conn.close()
 
+
 init_db()
+
 
 class ExtractedOrder(BaseModel):
     customerHandle: str
@@ -137,9 +162,11 @@ class ExtractedOrder(BaseModel):
     dayOffset: int
     price: int
 
+
 class DmPayload(BaseModel):
     chatTranscript: str
     imageUrl: str = "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=150&q=80"
+
 
 def extract_and_save_order(transcript: str, image_url: str):
     prompt = f"""
@@ -185,6 +212,7 @@ def extract_and_save_order(transcript: str, image_url: str):
     conn.close()
     return new_id, extracted
 
+
 def send_instagram_reply(ig_account_id: str, recipient_id: str, reply_text: str):
     if not IG_ACCESS_TOKEN:
         print("Missing IG_ACCESS_TOKEN in .env")
@@ -211,12 +239,14 @@ def send_instagram_reply(ig_account_id: str, recipient_id: str, reply_text: str)
         err_body = e.read().decode("utf-8") if hasattr(e, "read") else str(e)
         print("IG auto-reply failed:", err_body)
 
+
 @app.get("/api/orders")
 def list_orders():
     conn = get_db()
     rows = conn.execute("SELECT * FROM orders").fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
 
 @app.patch("/api/orders/{order_id}/confirm")
 def confirm_order(order_id: str):
@@ -228,12 +258,14 @@ def confirm_order(order_id: str):
     conn.close()
     return {"ok": True, "id": order_id}
 
+
 @app.post("/api/simulate-dm")
 def simulate_dm(payload: DmPayload):
     if "/pay" not in payload.chatTranscript.lower():
         return {"ignored": True, "reason": "No /pay trigger found — window-shopper ignored."}
     new_id, extracted = extract_and_save_order(payload.chatTranscript, payload.imageUrl)
     return {"ignored": False, "order_id": new_id, "extracted": extracted.model_dump()}
+
 
 # META WEBHOOK 1: One-time verification handshake
 @app.get("/webhook/instagram")
@@ -242,6 +274,7 @@ def verify_instagram_webhook(request: Request):
     if params.get("hub.mode") == "subscribe" and params.get("hub.verify_token") == VERIFY_TOKEN:
         return Response(content=params.get("hub.challenge"), media_type="text/plain")
     raise HTTPException(status_code=403, detail="Invalid verify token")
+
 
 # META WEBHOOK 2: Receives live Instagram DM messages
 @app.post("/webhook/instagram")
@@ -271,6 +304,7 @@ async def receive_instagram_dm(request: Request):
                 conn.close()
 
     return {"status": "ok"}
+
 
 @app.post("/api/threads/{customer_id}/preview-invoice")
 def preview_invoice(customer_id: str):
@@ -303,6 +337,7 @@ def preview_invoice(customer_id: str):
         "deliveryTime": extracted.deliveryTime,
         "price": extracted.price,
     }
+
 
 # Put the baker's UPI ID or Razorpay Payment Link here (later we'll make this a setting on the website!)
 BAKER_PAYMENT_LINK = "upi://pay?pa=baker@okicici&pn=KitchenStudio"  # or your Razorpay link e.g. "https://rzp.io/l/kitchenstudio"
