@@ -1,4 +1,5 @@
 import os
+import threading
 import libsql_experimental as libsql
 from datetime import datetime, timezone, timedelta
 import uuid
@@ -93,23 +94,24 @@ class LibsqlConnWrapper:
             self._conn.sync()
 
     def close(self):
-        # Keep the shared Turso replica open across requests for fast local reads
+        # Keep the thread-local Turso replica open across requests for fast local reads
         pass
 
 
-_shared_turso_conn = None
+_thread_local = threading.local()
 
 
 def get_db():
-    global _shared_turso_conn
     turso_url = os.getenv("TURSO_DATABASE_URL")
     turso_token = os.getenv("TURSO_AUTH_TOKEN")
     if turso_url and turso_token:
-        if _shared_turso_conn is None:
+        conn = getattr(_thread_local, "turso_conn", None)
+        if conn is None:
             raw_conn = libsql.connect("bakeboard.db", sync_url=turso_url, auth_token=turso_token)
             raw_conn.sync()
-            _shared_turso_conn = LibsqlConnWrapper(raw_conn)
-        return _shared_turso_conn
+            conn = LibsqlConnWrapper(raw_conn)
+            _thread_local.turso_conn = conn
+        return conn
     conn = sqlite3.connect("orders.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
