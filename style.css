@@ -426,3 +426,44 @@ button:hover {
   width: 100%;
   padding: 0.55rem;
 }
+/* MOBILE TOUCH & SMALL-SCREEN POLISH */
+@media (max-width: 640px) {
+  .studio-header {
+    padding: 0.9rem 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+
+  .studio-header h1 {
+    font-size: 1.45rem;
+  }
+
+  .studio-container {
+    padding: 1rem;
+    gap: 1.65rem;
+  }
+
+  .cutoff-zone .cards-row,
+  .archive-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .day-lane {
+    min-height: auto;
+    padding: 0.85rem;
+  }
+
+  .card-bottom {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  button {
+    padding: 0.5rem 0.7rem;
+  }
+
+  input {
+    font-size: 16px !important;
+  }
+}
