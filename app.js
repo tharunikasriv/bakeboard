@@ -1,6 +1,25 @@
 const API_BASE = "https://bakeboard-api-uxuq.onrender.com";
 let orders = [];
 
+// 0. SET LIVE DYNAMIC DATES (HEADER PILL + 4 SCHEDULE LANES)
+function renderLiveDates() {
+  const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const now = new Date();
+
+  const headerPill = document.getElementById("today-label");
+  if (headerPill) {
+    headerPill.textContent = `${days[now.getDay()]} • ${months[now.getMonth()]} ${now.getDate()}`;
+  }
+
+  const laneDates = document.querySelectorAll(".lane-date");
+  laneDates.forEach((el, idx) => {
+    const d = new Date(now);
+    d.setDate(now.getDate() + idx);
+    el.textContent = `${months[d.getMonth()]} ${d.getDate()}`;
+  });
+}
+
 // 1. FETCH ORDERS FROM PYTHON + SQLITE
 async function loadOrders() {
   try {
@@ -151,7 +170,6 @@ function closeTicket() {
   document.getElementById("ticket-modal").classList.add("hidden");
 }
 
-loadOrders();
 // 6. LOAD ACTIVE INSTAGRAM INQUIRIES & INVOICE PREVIEW
 let activeDraftInvoice = null;
 
@@ -267,5 +285,6 @@ async function confirmAndSendInvoice() {
   }
 }
 
+renderLiveDates();
 loadThreads();
 loadOrders();
