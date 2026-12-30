@@ -29,7 +29,6 @@ async function loadOrders(silent = false) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const latestOrders = await response.json();
 
-    // Only re-render if order data actually changed
     if (JSON.stringify(latestOrders) !== JSON.stringify(orders)) {
       orders = latestOrders;
       renderBoard();
@@ -201,9 +200,20 @@ async function loadThreads(silent = false) {
     }
 
     container.innerHTML = threads.map(t => {
-      const recent = t.messages.slice(-3).map(m =>
-        `<div style="font-size:12px; margin-bottom:4px;"><strong>${m.sender}:</strong> ${m.text || "[Image attached]"}</div>`
-      ).join("");
+      const recent = t.messages.slice(-10).map(m => {
+        const isBaker = m.sender === "Baker";
+        const label = isBaker ? "You" : "Client";
+        const imgTag = m.imageUrl
+          ? `<div style="margin-top: 4px;"><img src="${m.imageUrl}" alt="Reference" style="width: 56px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;" /></div>`
+          : "";
+        return `
+          <div style="font-size: 12px; line-height: 1.4; padding: 5px 8px; margin-bottom: 5px; border-radius: 4px; background: ${isBaker ? "#f3f1ed" : "#ffffff"}; border: 1px solid #e6e2da;">
+            <strong style="font-size: 11px; color: ${isBaker ? "#666" : "#111"};">${label}:</strong>
+            <span>${m.text || ""}</span>
+            ${imgTag}
+          </div>
+        `;
+      }).join("");
 
       return `
         <div class="order-card">
@@ -211,7 +221,7 @@ async function loadThreads(silent = false) {
             <span>CLIENT INQUIRY</span>
             <span>${t.handle}</span>
           </div>
-          <div style="margin: 10px 0;">${recent}</div>
+          <div style="margin: 10px 0; max-height: 165px; overflow-y: auto; padding-right: 2px;">${recent}</div>
           <div class="card-bottom">
             <span class="mono" style="font-size:11px; color:#666;">${t.messages.length} MSGS</span>
             <button class="btn-confirm" id="inv-btn-${t.customerId}" onclick="openInvoicePreview('${t.customerId}')">
@@ -303,8 +313,8 @@ async function confirmAndSendInvoice() {
 // 7. BACKGROUND AUTO-REFRESH (EVERY 12 SECONDS)
 function startAutoRefresh() {
   setInterval(async () => {
-    // Pause polling if tab is hidden, a request is already running, or the baker is editing an invoice
-    if (document.hidden || isSyncing || activeDraftInvoice) return;
+    const paymentModalOpen = !document.getElementById("payment-modal").classList.contains("hidden");
+    if (document.hidden || isSyncing || activeDraftInvoice || paymentModalOpen) return;
 
     isSyncing = true;
     try {
@@ -315,7 +325,6 @@ function startAutoRefresh() {
     }
   }, 12000);
 
-  // Immediately refresh when switching back to this tab
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !activeDraftInvoice) {
       renderLiveDates();
@@ -324,6 +333,7 @@ function startAutoRefresh() {
     }
   });
 }
+
 // 8. EDITABLE PAYMENT LINK SETTINGS
 async function openPaymentSettings() {
   const modal = document.getElementById("payment-modal");
@@ -371,6 +381,7 @@ async function savePaymentSettings() {
     btn.textContent = "SAVE PAYMENT LINK ✓";
   }
 }
+
 renderLiveDates();
 loadThreads();
 loadOrders();

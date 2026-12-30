@@ -17,12 +17,9 @@
       <span class="studio-tag">ATELIER LEDGER</span>
       <h1>Kitchen Prep & Orders</h1>
     </div>
-    <div class="header-meta">
-      <span id="today-label" class="mono-pill">THU • DEC 24</span>
-    </div>
-    <div class="header-meta" style="display: flex; gap: 8px; align-items: center;">
+    <div class="header-meta" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
       <button class="mono-pill" style="cursor: pointer;" onclick="openPaymentSettings()">PAYMENT LINK ✎</button>
-      <span id="today-label" class="mono-pill">THU • DEC 24</span>
+      <span id="today-label" class="mono-pill">WED • DEC 30 • LIVE</span>
     </div>
   </header>
 
@@ -36,6 +33,7 @@
       </div>
       <div id="dm-threads-list" class="cards-row"></div>
     </section>
+
     <!-- 1. CUTOFF ALERTS (Awaiting Payment Today) -->
     <section class="ledger-section cutoff-zone">
       <div class="section-head">
@@ -57,7 +55,7 @@
         <div class="day-lane">
           <div class="lane-header">
             <span class="lane-day">TODAY</span>
-            <span class="lane-date mono">DEC 24</span>
+            <span class="lane-date mono">DEC 30</span>
           </div>
           <div id="queue-today" class="lane-cards"></div>
         </div>
@@ -65,7 +63,7 @@
         <div class="day-lane">
           <div class="lane-header">
             <span class="lane-day">TOMORROW</span>
-            <span class="lane-date mono">DEC 25</span>
+            <span class="lane-date mono">DEC 31</span>
           </div>
           <div id="queue-tomorrow" class="lane-cards"></div>
         </div>
@@ -73,7 +71,7 @@
         <div class="day-lane">
           <div class="lane-header">
             <span class="lane-day">DAY +2</span>
-            <span class="lane-date mono">DEC 26</span>
+            <span class="lane-date mono">JAN 1</span>
           </div>
           <div id="queue-day2" class="lane-cards"></div>
         </div>
@@ -81,7 +79,7 @@
         <div class="day-lane">
           <div class="lane-header">
             <span class="lane-day">DAY +3</span>
-            <span class="lane-date mono">DEC 27</span>
+            <span class="lane-date mono">JAN 2</span>
           </div>
           <div id="queue-day3" class="lane-cards"></div>
         </div>
@@ -99,9 +97,9 @@
 
   </main>
 
-  <!-- RECEIPT TICKET MODAL (Inspired by 0:56 of the reel) -->
+  <!-- RECEIPT TICKET MODAL -->
   <div id="ticket-modal" class="modal-backdrop hidden" onclick="closeTicket(event)">
-    <div class="receipt-slip" onclick="event.stopPropagation()">
+    <div class="receipt-slip" style="max-height: 90vh; overflow-y: auto; width: min(92vw, 380px);" onclick="event.stopPropagation()">
       <div class="receipt-brand">KITCHEN STUDIO</div>
       <div id="ticket-id" class="receipt-sub mono">ORDER NO. #001</div>
       <img id="ticket-img" class="receipt-photo" src="" alt="Cake design" />
@@ -119,33 +117,34 @@
       <button class="btn-close-ticket mono" onclick="closeTicket()">CLOSE SLIP</button>
     </div>
   </div>
+
   <!-- INVOICE PREVIEW & EDIT MODAL -->
   <div id="invoice-modal" class="modal-backdrop hidden" onclick="closeInvoiceModal()">
-    <div class="receipt-slip" onclick="event.stopPropagation()">
+    <div class="receipt-slip" style="max-height: 90vh; overflow-y: auto; width: min(92vw, 400px);" onclick="event.stopPropagation()">
       <div class="receipt-brand">DRAFT INVOICE</div>
       <div id="inv-handle" class="receipt-sub mono">CLIENT • @IG_0000</div>
       <img id="inv-img" class="receipt-photo" src="" alt="Cake reference" />
 
       <div class="receipt-divider"></div>
-      <div class="receipt-rows" style="text-align: left; gap: 8px; display: flex; flex-direction: column;">
+      <div class="receipt-rows" style="text-align: left; gap: 10px; display: flex; flex-direction: column;">
         <label class="mono" style="font-size: 11px;">CAKE SPECS
-          <input id="inv-specs" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+          <input id="inv-specs" type="text" style="width: 100%; padding: 8px; margin-top: 3px; font-family: inherit; box-sizing: border-box;" />
         </label>
         <label class="mono" style="font-size: 11px;">INSCRIPTION
-          <input id="inv-text" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+          <input id="inv-text" type="text" style="width: 100%; padding: 8px; margin-top: 3px; font-family: inherit; box-sizing: border-box;" />
         </label>
         <label class="mono" style="font-size: 11px;">DELIVERY LOCATION
-          <input id="inv-location" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+          <input id="inv-location" type="text" style="width: 100%; padding: 8px; margin-top: 3px; font-family: inherit; box-sizing: border-box;" />
         </label>
         <label class="mono" style="font-size: 11px;">DELIVERY TIME
-          <input id="inv-time" type="text" style="width: 100%; padding: 6px; margin-top: 2px; font-family: inherit;" />
+          <input id="inv-time" type="text" style="width: 100%; padding: 8px; margin-top: 3px; font-family: inherit; box-sizing: border-box;" />
         </label>
       </div>
       <div class="receipt-divider"></div>
 
       <div class="receipt-total" style="align-items: center;">
         <span>TOTAL (₹)</span>
-        <input id="inv-price" type="number" class="mono" style="width: 110px; padding: 6px; font-size: 16px; font-weight: 600; text-align: right;" />
+        <input id="inv-price" type="number" class="mono" style="width: 120px; padding: 8px; font-size: 16px; font-weight: 600; text-align: right;" />
       </div>
 
       <button id="confirm-send-btn" class="btn-confirm" style="width: 100%; padding: 12px; margin-top: 12px;" onclick="confirmAndSendInvoice()">
@@ -154,15 +153,16 @@
       <button class="btn-close-ticket mono" style="margin-top: 8px;" onclick="closeInvoiceModal()">CANCEL</button>
     </div>
   </div>
+
   <!-- PAYMENT LINK SETTINGS MODAL -->
   <div id="payment-modal" class="modal-backdrop hidden" onclick="closePaymentSettings()">
-    <div class="receipt-slip" onclick="event.stopPropagation()">
+    <div class="receipt-slip" style="max-height: 90vh; overflow-y: auto; width: min(92vw, 400px);" onclick="event.stopPropagation()">
       <div class="receipt-brand">PAYMENT SETTINGS</div>
       <div class="receipt-sub mono">SENT AUTOMATICALLY IN INVOICE DMs</div>
       <div class="receipt-divider"></div>
       <div style="text-align: left;">
         <label class="mono" style="font-size: 11px;">UPI LINK OR RAZORPAY URL
-          <input id="payment-link-input" type="text" placeholder="https://rzp.io/l/yourlink or upi://pay?..." style="width: 100%; padding: 8px; margin-top: 4px; font-family: inherit;" />
+          <input id="payment-link-input" type="text" placeholder="https://rzp.io/l/yourlink or upi://pay?..." style="width: 100%; padding: 8px; margin-top: 4px; font-family: inherit; box-sizing: border-box;" />
         </label>
       </div>
       <button id="save-payment-btn" class="btn-confirm" style="width: 100%; padding: 12px; margin-top: 14px;" onclick="savePaymentSettings()">
@@ -171,6 +171,7 @@
       <button class="btn-close-ticket mono" style="margin-top: 8px;" onclick="closePaymentSettings()">CANCEL</button>
     </div>
   </div>
+
   <script src="app.js"></script>
 </body>
 </html>
