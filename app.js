@@ -1,7 +1,12 @@
 const API_BASE = window.BAKEBOARD_CONFIG?.apiBase || "https://bakeboard-api-uxuq.onrender.com";
-const STUDIO_NAME = window.BAKEBOARD_CONFIG?.studioName || "Kitchen Studio";
+const STUDIO_NAME = window.BAKEBOARD_CONFIG?.studioName || "BakeBoard";
+const STUDIO_TAG = window.BAKEBOARD_CONFIG?.tagline || "ORDER & PREP LEDGER";
 
 document.title = `${STUDIO_NAME} — Order & Prep Ledger`;
+const tagEl = document.getElementById("studio-tag");
+const headingEl = document.getElementById("studio-heading");
+if (tagEl) tagEl.textContent = STUDIO_TAG;
+if (headingEl) headingEl.textContent = STUDIO_NAME;
 document.querySelectorAll(".receipt-brand").forEach((el, idx) => {
   if (idx === 0) el.textContent = STUDIO_NAME.toUpperCase();
 });

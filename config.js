@@ -1,4 +1,5 @@
 window.BAKEBOARD_CONFIG = {
-  studioName: "Kitchen Studio",
+  studioName: "BakeBoard",
+  tagline: "ORDER & PREP LEDGER",
   apiBase: "https://bakeboard-api-uxuq.onrender.com"
 };
