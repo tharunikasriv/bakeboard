@@ -1,4 +1,10 @@
-const API_BASE = "https://bakeboard-api-uxuq.onrender.com";
+const API_BASE = window.BAKEBOARD_CONFIG?.apiBase || "https://bakeboard-api-uxuq.onrender.com";
+const STUDIO_NAME = window.BAKEBOARD_CONFIG?.studioName || "Kitchen Studio";
+
+document.title = `${STUDIO_NAME} — Order & Prep Ledger`;
+document.querySelectorAll(".receipt-brand").forEach((el, idx) => {
+  if (idx === 0) el.textContent = STUDIO_NAME.toUpperCase();
+});
 let orders = [];
 let activeDraftInvoice = null;
 let isSyncing = false;
