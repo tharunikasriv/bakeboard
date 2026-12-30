@@ -1,5 +1,7 @@
 const API_BASE = "https://bakeboard-api-uxuq.onrender.com";
 let orders = [];
+let activeDraftInvoice = null;
+let isSyncing = false;
 
 // 0. SET LIVE DYNAMIC DATES (HEADER PILL + 4 SCHEDULE LANES)
 function renderLiveDates() {
@@ -9,7 +11,7 @@ function renderLiveDates() {
 
   const headerPill = document.getElementById("today-label");
   if (headerPill) {
-    headerPill.textContent = `${days[now.getDay()]} • ${months[now.getMonth()]} ${now.getDate()}`;
+    headerPill.textContent = `${days[now.getDay()]} • ${months[now.getMonth()]} ${now.getDate()} • LIVE`;
   }
 
   const laneDates = document.querySelectorAll(".lane-date");
@@ -20,16 +22,24 @@ function renderLiveDates() {
   });
 }
 
-// 1. FETCH ORDERS FROM PYTHON + SQLITE
-async function loadOrders() {
+// 1. FETCH ORDERS FROM PYTHON + TURSO
+async function loadOrders(silent = false) {
   try {
     const response = await fetch(`${API_BASE}/api/orders`);
-    orders = await response.json();
-    renderBoard();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const latestOrders = await response.json();
+
+    // Only re-render if order data actually changed
+    if (JSON.stringify(latestOrders) !== JSON.stringify(orders)) {
+      orders = latestOrders;
+      renderBoard();
+    }
   } catch (err) {
     console.error("Backend connection failed:", err);
-    document.getElementById("needs-action-list").innerHTML =
-      `<p class="empty-state">⚠️ Cannot reach Python server. Run: uvicorn main:app --reload</p>`;
+    if (!silent) {
+      document.getElementById("needs-action-list").innerHTML =
+        `<p class="empty-state">⚠️ Waking up server... will auto-refresh shortly.</p>`;
+    }
   }
 }
 
@@ -42,7 +52,6 @@ function createOrderCard(order, index) {
   if (order.status === "AWAITING_PAYMENT") statusClass = "unpaid";
   if (isPastCutoff) statusClass = "past-cutoff";
 
-  // event.stopPropagation() stops button clicks from also opening the receipt modal
   const footerAction = isPaid
     ? `<span class="status-pill">PAID ✓</span>`
     : `
@@ -171,12 +180,18 @@ function closeTicket() {
 }
 
 // 6. LOAD ACTIVE INSTAGRAM INQUIRIES & INVOICE PREVIEW
-let activeDraftInvoice = null;
+let lastThreadsSnapshot = "";
 
-async function loadThreads() {
+async function loadThreads(silent = false) {
   try {
     const res = await fetch(`${API_BASE}/api/threads`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const threads = await res.json();
+
+    const snapshot = JSON.stringify(threads);
+    if (snapshot === lastThreadsSnapshot && silent) return;
+    lastThreadsSnapshot = snapshot;
+
     const container = document.getElementById("dm-threads-list");
     document.getElementById("inbox-count").textContent = threads.length;
 
@@ -207,7 +222,7 @@ async function loadThreads() {
       `;
     }).join("");
   } catch (err) {
-    console.error("Failed to load inquiries:", err);
+    if (!silent) console.error("Failed to load inquiries:", err);
   }
 }
 
@@ -285,6 +300,32 @@ async function confirmAndSendInvoice() {
   }
 }
 
+// 7. BACKGROUND AUTO-REFRESH (EVERY 12 SECONDS)
+function startAutoRefresh() {
+  setInterval(async () => {
+    // Pause polling if tab is hidden, a request is already running, or the baker is editing an invoice
+    if (document.hidden || isSyncing || activeDraftInvoice) return;
+
+    isSyncing = true;
+    try {
+      renderLiveDates();
+      await Promise.all([loadThreads(true), loadOrders(true)]);
+    } finally {
+      isSyncing = false;
+    }
+  }, 12000);
+
+  // Immediately refresh when switching back to this tab
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !activeDraftInvoice) {
+      renderLiveDates();
+      loadThreads(true);
+      loadOrders(true);
+    }
+  });
+}
+
 renderLiveDates();
 loadThreads();
 loadOrders();
+startAutoRefresh();
