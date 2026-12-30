@@ -1,4 +1,5 @@
 import os
+import libsql_experimental as libsql
 import uuid
 import sqlite3
 import urllib.error
@@ -29,7 +30,14 @@ app.add_middleware(
 DB_PATH = "orders.db"
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    turso_url = os.getenv("TURSO_DATABASE_URL")
+    turso_token = os.getenv("TURSO_AUTH_TOKEN")
+    if turso_url and turso_token:
+        conn = libsql.connect("bakeboard.db", sync_url=turso_url, auth_token=turso_token)
+        conn.sync()
+        conn.row_factory = sqlite3.Row
+        return conn
+    conn = sqlite3.connect("orders.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -72,6 +80,8 @@ def init_db():
         ]
         conn.executemany("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?)", sample_orders)
     conn.commit()
+    if hasattr(conn, "sync"):
+        conn.sync()
     conn.close()
 
 init_db()
@@ -128,6 +138,8 @@ def extract_and_save_order(transcript: str, image_url: str):
         ),
     )
     conn.commit()
+    if hasattr(conn, "sync"):
+        conn.sync()
     conn.close()
     return new_id, extracted
 
@@ -169,6 +181,8 @@ def confirm_order(order_id: str):
     conn = get_db()
     conn.execute("UPDATE orders SET status = 'CONFIRMED' WHERE id = ?", (order_id,))
     conn.commit()
+    if hasattr(conn, "sync"):
+        conn.sync()
     conn.close()
     return {"ok": True, "id": order_id}
 
@@ -210,6 +224,8 @@ async def receive_instagram_dm(request: Request):
                     (ig_account_id, customer_id, sender_role, text, img_url),
                 )
                 conn.commit()
+                if hasattr(conn, "sync"):
+                    conn.sync()
                 conn.close()
 
     return {"status": "ok"}
@@ -308,6 +324,8 @@ async def send_confirmed_invoice(customer_id: str, request: Request):
         (data.get("igAccountId"), customer_id, "Baker_Invoice", f"Sent invoice for {order_id}"),
     )
     conn.commit()
+    if hasattr(conn, "sync"):
+        conn.sync()
     conn.close()
 
     inscription_line = f'"{data["cakeText"]}"' if data["cakeText"] and data["cakeText"].lower() != "no text" else "No inscription"
