@@ -146,10 +146,19 @@ function renderBoard() {
 
 // 4. BACKEND ACTIONS
 async function markPaid(orderId) {
-  await fetch(`${API_BASE}/api/orders/${orderId}/confirm`, {
-    method: "PATCH"
-  });
-  await loadOrders();
+  try {
+    const res = await fetch(`${API_BASE}/api/orders/${orderId}/confirm`, {
+      method: "PATCH"
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      alert(`Mark Paid failed (${res.status}): ${errText}`);
+      return;
+    }
+    await loadOrders();
+  } catch (err) {
+    alert(`Network error while marking paid: ${err.message}`);
+  }
 }
 
 function copyReminder(orderId) {
