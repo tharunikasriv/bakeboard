@@ -1,5 +1,6 @@
 import os
 import libsql_experimental as libsql
+from datetime import datetime, timezone, timedelta
 import uuid
 import sqlite3
 import urllib.error
@@ -168,11 +169,26 @@ class DmPayload(BaseModel):
     imageUrl: str = "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=150&q=80"
 
 
+def get_ist_now():
+    return datetime.now(timezone(timedelta(hours=5, minutes=30)))
+
+
 def extract_and_save_order(transcript: str, image_url: str):
+    now = get_ist_now()
+    d0 = now.strftime("%A, %b %d, %Y")
+    d1 = (now + timedelta(days=1)).strftime("%b %d")
+    d2 = (now + timedelta(days=2)).strftime("%b %d")
+    d3 = (now + timedelta(days=3)).strftime("%b %d")
+
     prompt = f"""
-    Today is Thursday, Dec 24, 2026.
+    Today is {d0}.
     Extract the confirmed cake order details from this Instagram DM conversation between a baker and a customer.
-    Calculate dayOffset relative to today (Dec 24 = 0, Dec 25 = 1, Dec 26 = 2, Dec 27 = 3). If unsure, use 3.
+    Calculate dayOffset relative to today:
+    - Today ({now.strftime("%b %d")}) = 0
+    - Tomorrow ({d1}) = 1
+    - {d2} = 2
+    - {d3} or later = 3
+    If unsure, use 3.
     If no cake inscription is mentioned, set cakeText to "No text".
     If customer handle isn't visible, use "@ig_client".
 
