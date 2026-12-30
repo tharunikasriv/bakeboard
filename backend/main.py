@@ -116,7 +116,6 @@ def get_db():
     conn.row_factory = sqlite3.Row
     return conn
 
-
 def init_db():
     conn = get_db()
     conn.execute("""
@@ -133,7 +132,6 @@ def init_db():
             imageUrl TEXT
         )
     """)
-    # Rolling buffer to remember the last messages of each Instagram DM thread
     conn.execute("""
         CREATE TABLE IF NOT EXISTS threads (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -155,22 +153,10 @@ def init_db():
         "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
         ("payment_link", DEFAULT_PAYMENT_LINK),
     )
-
-    count = conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
-    if count == 0:
-        sample_orders = [
-            ("ord_1", "@meera_r", "1kg Dutch Truffle", "Happy Birthday Diya", "5:00 PM", "Peelamedu", 3, 1450, "AWAITING_PAYMENT", "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=150&q=80"),
-            ("ord_2", "@ananya_k", "500g Biscoff Bento", "Congrats Grad!", "1:30 PM", "RS Puram", 0, 750, "CONFIRMED", "https://images.unsplash.com/photo-1535141192574-5d4897c12636?w=150&q=80"),
-            ("ord_3", "@rohan_v", "1.5kg Ferrero Rocher", "25th Anniversary", "7:00 PM", "Saravanampatti", 1, 2100, "CONFIRMED", "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=150&q=80"),
-            ("ord_4", "@priya_s", "1kg Red Velvet Cream Cheese", "Merry Christmas!", "11:00 AM", "Gandhipuram", 2, 1300, "CONFIRMED", "https://images.unsplash.com/photo-1586788680434-30d324b2d46f?w=150&q=80"),
-            ("ord_5", "@sid_m", "1kg Belgian Ganache", "No text", "6:00 PM", "Race Course", 1, 1500, "PAST_CUTOFF", "https://images.unsplash.com/photo-1562440499-64c9a111f713?w=150&q=80"),
-        ]
-        conn.executemany("INSERT INTO orders VALUES (?,?,?,?,?,?,?,?,?,?)", sample_orders)
     conn.commit()
     if hasattr(conn, "sync"):
         conn.sync()
     conn.close()
-
 
 init_db()
 
@@ -479,3 +465,16 @@ async def send_confirmed_invoice(customer_id: str, request: Request):
         send_instagram_reply(data["igAccountId"], customer_id, reply_msg)
 
     return {"status": "sent", "orderId": order_id}
+
+@app.post("/api/admin/reset-demo")
+def reset_demo_data(token: str):
+    if token != VERIFY_TOKEN:
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    conn = get_db()
+    conn.execute("DELETE FROM orders")
+    conn.execute("DELETE FROM threads")
+    conn.commit()
+    if hasattr(conn, "sync"):
+        conn.sync()
+    conn.close()
+    return {"ok": True, "message": "Cleared all sample orders and test threads"}
