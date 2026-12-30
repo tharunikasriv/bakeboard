@@ -29,18 +29,60 @@ app.add_middleware(
 
 DB_PATH = "orders.db"
 
+class LibsqlDictCursor:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def execute(self, sql, params=()):
+        self._cursor.execute(sql, params)
+        return self
+
+    def fetchall(self):
+        rows = self._cursor.fetchall()
+        if not rows or not self._cursor.description:
+            return []
+        cols = [d[0] for d in self._cursor.description]
+        return [dict(zip(cols, r)) for r in rows]
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        if row is None or not self._cursor.description:
+            return None
+        cols = [d[0] for d in self._cursor.description]
+        return dict(zip(cols, row))
+
+class LibsqlConnWrapper:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def cursor(self):
+        return LibsqlDictCursor(self._conn.cursor())
+
+    def execute(self, sql, params=()):
+        return self.cursor().execute(sql, params)
+
+    def commit(self):
+        self._conn.commit()
+        if hasattr(self._conn, "sync"):
+            self._conn.sync()
+
+    def sync(self):
+        if hasattr(self._conn, "sync"):
+            self._conn.sync()
+
+    def close(self):
+        self._conn.close()
+
 def get_db():
     turso_url = os.getenv("TURSO_DATABASE_URL")
     turso_token = os.getenv("TURSO_AUTH_TOKEN")
     if turso_url and turso_token:
-        conn = libsql.connect("bakeboard.db", sync_url=turso_url, auth_token=turso_token)
-        conn.sync()
-        conn.row_factory = sqlite3.Row
-        return conn
+        raw_conn = libsql.connect("bakeboard.db", sync_url=turso_url, auth_token=turso_token)
+        raw_conn.sync()
+        return LibsqlConnWrapper(raw_conn)
     conn = sqlite3.connect("orders.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
-
 def init_db():
     conn = get_db()
     conn.execute("""
